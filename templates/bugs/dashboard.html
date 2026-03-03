@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — BugHive{% endblock %}
+{% block breadcrumb %}Welcome, <span>{{ user.first_name|default:user.username }}</span>{% endblock %}
+
+{% block content %}
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-2 col-sm-4 col-6">
+        <div class="stat-card red animate-in">
+            <div class="stat-number">{{ stats.total_bugs }}</div>
+            <div class="stat-label">Total Bugs</div>
+            <i class="fas fa-bug stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+        <div class="stat-card blue animate-in animate-delay-1">
+            <div class="stat-number">{{ stats.open_bugs }}</div>
+            <div class="stat-label">Open</div>
+            <i class="fas fa-door-open stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+        <div class="stat-card purple animate-in animate-delay-2">
+            <div class="stat-number">{{ stats.in_progress }}</div>
+            <div class="stat-label">In Progress</div>
+            <i class="fas fa-spinner stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+        <div class="stat-card green animate-in animate-delay-2">
+            <div class="stat-number">{{ stats.resolved_today }}</div>
+            <div class="stat-label">Resolved Today</div>
+            <i class="fas fa-check-circle stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+        <div class="stat-card amber animate-in animate-delay-3">
+            <div class="stat-number">{{ stats.critical_bugs }}</div>
+            <div class="stat-label">Critical</div>
+            <i class="fas fa-exclamation-triangle stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+        <div class="stat-card blue animate-in animate-delay-4">
+            <div class="stat-number">{{ stats.my_assigned }}</div>
+            <div class="stat-label">My Assigned</div>
+            <i class="fas fa-user-check stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Charts + Activity -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card h-100 animate-in">
+            <div class="card-header">
+                <span class="card-title">Bugs by Status</span>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="statusChart" style="max-height: 200px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 animate-in animate-delay-1">
+            <div class="card-header">
+                <span class="card-title">Bugs by Priority</span>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="priorityChart" style="max-height: 200px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card animate-in animate-delay-2" style="overflow-y: auto; max-height: 320px;">
+            <div class="card-header">
+                <span class="card-title">Recent Activity</span>
+                <span class="pulse-dot"></span>
+            </div>
+            <div class="card-body p-0">
+                {% for activity in recent_activities %}
+                <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-start;">
+                    <div class="user-avatar" style="width: 28px; height: 28px; font-size: 11px; flex-shrink: 0;">
+                        {{ activity.user.username|first|upper }}
+                    </div>
+                    <div>
+                        <div style="font-size: 12px; color: var(--text-primary);">
+                            <strong>{{ activity.user.username }}</strong> {{ activity.action }}
+                        </div>
+                        <div style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 2px;">
+                            {{ activity.created_at|timesince }} ago · <a href="{% url 'bug_detail' activity.bug.id %}" style="color: var(--accent); text-decoration: none;">#{{ activity.bug.id }}</a>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-history"></i>
+                    <p>No activity yet</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Bugs + Projects -->
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card animate-in">
+            <div class="card-header">
+                <span class="card-title">Recent Bugs</span>
+                <a href="{% url 'bug_list' %}" style="font-size: 12px; color: var(--accent); text-decoration: none;">View all →</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_bugs %}
+                <table class="bug-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Project</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Assignee</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bug in recent_bugs %}
+                        <tr>
+                            <td><span class="bug-id">#{{ bug.id }}</span></td>
+                            <td>
+                                <a href="{% url 'bug_detail' bug.pk %}" class="bug-title-link">
+                                    {{ bug.title|truncatechars:50 }}
+                                </a>
+                            </td>
+                            <td style="color: var(--text-secondary); font-size: 13px;">{{ bug.project.name }}</td>
+                            <td>
+                                <span class="badge-priority priority-{{ bug.priority }}">{{ bug.priority }}</span>
+                            </td>
+                            <td>
+                                <span class="badge-status status-{{ bug.status }}">{{ bug.get_status_display }}</span>
+                            </td>
+                            <td style="font-size: 13px; color: var(--text-secondary);">
+                                {{ bug.assignee.username|default:"—" }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-bug"></i>
+                    <p>No bugs found. Celebrate! 🎉</p>
+                    <a href="{% url 'bug_create' %}" class="btn btn-primary btn-sm">Report First Bug</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card animate-in animate-delay-1">
+            <div class="card-header">
+                <span class="card-title">Projects</span>
+                <a href="{% url 'project_create' %}" style="font-size: 12px; color: var(--accent); text-decoration: none;">+ New</a>
+            </div>
+            <div class="card-body p-0">
+                {% for project in projects %}
+                <a href="{% url 'project_detail' project.pk %}" style="text-decoration: none;">
+                    <div style="padding: 14px 20px; border-bottom: 1px solid var(--border); transition: background 0.15s;"
+                         onmouseover="this.style.background='var(--bg-hover)'"
+                         onmouseout="this.style.background='transparent'">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-weight: 600; font-size: 14px; color: var(--text-primary);">{{ project.name }}</span>
+                            <span style="font-family: var(--font-mono); font-size: 11px; background: rgba(255,71,87,0.12); color: var(--accent); padding: 2px 8px; border-radius: 4px;">
+                                {{ project.open_bugs_count }} open
+                            </span>
+                        </div>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+                            {{ project.total_bugs_count }} total bugs
+                        </div>
+                    </div>
+                </a>
+                {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-folder-open"></i>
+                    <p>No projects yet</p>
+                    <a href="{% url 'project_create' %}" class="btn btn-primary btn-sm">Create Project</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- My assigned bugs -->
+        {% if my_bugs %}
+        <div class="card mt-3 animate-in animate-delay-2">
+            <div class="card-header">
+                <span class="card-title">Assigned to Me</span>
+            </div>
+            <div class="card-body p-0">
+                {% for bug in my_bugs %}
+                <a href="{% url 'bug_detail' bug.pk %}" style="text-decoration: none;">
+                    <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; transition: background 0.15s;"
+                         onmouseover="this.style.background='var(--bg-hover)'"
+                         onmouseout="this.style.background='transparent'">
+                        <span class="badge-priority priority-{{ bug.priority }}">{{ bug.priority }}</span>
+                        <span style="font-size: 13px; color: var(--text-primary);">{{ bug.title|truncatechars:35 }}</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const statusData = {{ status_data|safe }};
+const priorityData = {{ priority_data|safe }};
+
+const statusColors = {
+    'open': '#1e90ff', 'in_progress': '#a55eea',
+    'resolved': '#2ed573', 'closed': '#555568', 'reopened': '#ffa502'
+};
+const priorityColors = {
+    'low': '#2ed573', 'medium': '#1e90ff',
+    'high': '#ffa502', 'critical': '#ff4757'
+};
+
+Chart.defaults.color = '#8888a0';
+Chart.defaults.borderColor = '#2a2a3a';
+
+new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+        labels: statusData.map(d => d.status),
+        datasets: [{
+            data: statusData.map(d => d.count),
+            backgroundColor: statusData.map(d => statusColors[d.status] || '#555'),
+            borderWidth: 0,
+            hoverOffset: 4,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom', labels: { padding: 15, font: { size: 11 } } }
+        },
+        cutout: '65%',
+    }
+});
+
+new Chart(document.getElementById('priorityChart'), {
+    type: 'bar',
+    data: {
+        labels: priorityData.map(d => d.priority),
+        datasets: [{
+            data: priorityData.map(d => d.count),
+            backgroundColor: priorityData.map(d => priorityColors[d.priority] || '#555'),
+            borderRadius: 4,
+            borderWidth: 0,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: '#2a2a3a' }, ticks: { font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+        }
+    }
+});
+</script>
+{% endblock %}

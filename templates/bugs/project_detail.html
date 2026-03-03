@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}{{ project.name }} — BugHive{% endblock %}
+{% block breadcrumb %}Project: <span>{{ project.name }}</span>{% endblock %}
+
+{% block content %}
+<div class="page-header animate-in">
+    <div>
+        <div class="page-heading">{{ project.name }}</div>
+        <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px;">{{ project.description }}</p>
+    </div>
+    <a href="{% url 'bug_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Report Bug
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card blue animate-in">
+            <div class="stat-number">{{ project.total_bugs_count }}</div>
+            <div class="stat-label">Total Bugs</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card red animate-in animate-delay-1">
+            <div class="stat-number">{{ project.open_bugs_count }}</div>
+            <div class="stat-label">Open</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card green animate-in animate-delay-2">
+            <div class="stat-number">{{ bugs|length }}</div>
+            <div class="stat-label">Showing</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card purple animate-in animate-delay-3">
+            <div class="stat-number">{{ project.members.count }}</div>
+            <div class="stat-label">Members</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3 animate-in">
+    <div class="card-body">
+        <form method="get" class="row g-2">
+            <div class="col-md-3">{{ form.status }}</div>
+            <div class="col-md-3">{{ form.priority }}</div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+            </div>
+            <div class="col-md-2">
+                <a href="{% url 'project_detail' project.pk %}" class="btn btn-outline-secondary w-100">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card animate-in animate-delay-1">
+    <div class="card-body p-0">
+        {% if bugs %}
+        <table class="bug-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Reporter</th>
+                    <th>Assignee</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bug in bugs %}
+                <tr>
+                    <td><span class="bug-id">#{{ bug.id }}</span></td>
+                    <td>
+                        <a href="{% url 'bug_detail' bug.pk %}" class="bug-title-link">{{ bug.title|truncatechars:60 }}</a>
+                    </td>
+                    <td><span class="badge-priority priority-{{ bug.priority }}">{{ bug.priority }}</span></td>
+                    <td><span class="badge-status status-{{ bug.status }}">{{ bug.get_status_display }}</span></td>
+                    <td style="font-size: 13px; color: var(--text-secondary);">{{ bug.reporter.username }}</td>
+                    <td style="font-size: 13px; color: var(--text-secondary);">{{ bug.assignee.username|default:"—" }}</td>
+                    <td style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">{{ bug.created_at|date:"M d, Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-bug"></i>
+            <p>No bugs in this project yet!</p>
+            <a href="{% url 'bug_create' %}" class="btn btn-primary btn-sm">Report First Bug</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

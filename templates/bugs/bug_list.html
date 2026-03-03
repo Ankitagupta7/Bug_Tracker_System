@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}All Bugs — BugHive{% endblock %}
+{% block breadcrumb %}All <span>Bugs</span>{% endblock %}
+
+{% block content %}
+<div class="page-header animate-in">
+    <div class="page-heading">Bug Reports</div>
+    <a href="{% url 'bug_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Report Bug
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4 animate-in animate-delay-1">
+    <div class="card-body">
+        <form method="get">
+            <div class="row g-2">
+                <div class="col-md-3">
+                    {{ form.search }}
+                </div>
+                <div class="col-md-2">{{ form.status }}</div>
+                <div class="col-md-2">{{ form.priority }}</div>
+                <div class="col-md-2">{{ form.bug_type }}</div>
+                <div class="col-md-2">{{ form.project }}</div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Results count -->
+<div style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+    {{ bugs.count }} BUGS FOUND
+</div>
+
+<!-- Bug Table -->
+<div class="card animate-in animate-delay-2">
+    <div class="card-body p-0">
+        {% if bugs %}
+        <table class="bug-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Project</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Reporter</th>
+                    <th>Assignee</th>
+                    <th>Created</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bug in bugs %}
+                <tr>
+                    <td><span class="bug-id">#{{ bug.id }}</span></td>
+                    <td style="max-width: 280px;">
+                        <a href="{% url 'bug_detail' bug.pk %}" class="bug-title-link">
+                            {{ bug.title|truncatechars:55 }}
+                        </a>
+                    </td>
+                    <td>
+                        <span style="font-size: 12px; color: var(--text-secondary);">{{ bug.get_bug_type_display }}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'project_detail' bug.project.pk %}" style="font-size: 13px; color: var(--accent-4); text-decoration: none;">
+                            {{ bug.project.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge-priority priority-{{ bug.priority }}">{{ bug.priority }}</span>
+                    </td>
+                    <td>
+                        <span class="badge-status status-{{ bug.status }}">{{ bug.get_status_display }}</span>
+                    </td>
+                    <td style="font-size: 13px; color: var(--text-secondary);">{{ bug.reporter.username }}</td>
+                    <td style="font-size: 13px; color: var(--text-secondary);">{{ bug.assignee.username|default:"—" }}</td>
+                    <td style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">
+                        {{ bug.created_at|date:"M d, Y" }}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{% url 'bug_edit' bug.pk %}" class="btn btn-outline-secondary btn-sm px-2" title="Edit">
+                                <i class="fas fa-pen" style="font-size: 11px;"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-search"></i>
+            <p>No bugs match your filters</p>
+            <a href="{% url 'bug_list' %}" class="btn btn-outline-secondary btn-sm">Clear Filters</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
